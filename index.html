@@ -282,7 +282,8 @@
         $("#stability").innerHTML = `${Math.max(1, Math.min(99, gun.stability + optic.stability))} <span style="color:var(--muted);font-size:10px">/ 100</span>`;
         $("#finishNote").textContent = finish.note;
         $$(".ammo").forEach((el) => el.textContent = state.ammo);
-        $("#modeLabel").textContent = state.mode === "range" ? "FIRST-PERSON VIEW · PAPER TARGETS" : "CUSTOMIZATION BAY · PREVIEW";
+        $("#modeLabel").textContent = state.mode === "range" ? "FIRST-PERSON VIEW · PAPER TARGETS" : "CUSTOMIZATION BAY · SIDE PROFILE";
+        $("#hudRight").textContent = state.mode === "range" ? "LANE 04 · 15 M" : "SIDE PROFILE · PREVIEW";
         $("#stageState").textContent = state.mode === "range" ? "RANGE LIVE" : "SAFE MODE";
         $("#stageHint").innerHTML = state.mode === "range" ? "<strong>Tap fire</strong> · Move on range to aim" : "<strong>Build your setup</strong> · Choose a finish and optic";
         $("#score").textContent = String(state.score).padStart(4, "0");
@@ -295,6 +296,189 @@
       function roundRect(x, y, w, h, r) {
         ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
       }
+      function drawFirstPerson(w, h, metal, finish) {
+        const scale = Math.min(w / 430, h / 360);
+        const cx = w / 2 + state.recoil * 1.2;
+        const cy = h * .72 + state.recoil * 1.7;
+        const skin = ctx.createLinearGradient(-150, 0, 150, 120);
+        skin.addColorStop(0, "#704c3b");
+        skin.addColorStop(.45, "#bd8d70");
+        skin.addColorStop(1, "#805a47");
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.moveTo(-245, 235); ctx.lineTo(-203, 260); ctx.lineTo(-45, 50);
+        ctx.lineTo(-84, 20); ctx.lineTo(-119, 39); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(245, 235); ctx.lineTo(203, 260); ctx.lineTo(45, 50);
+        ctx.lineTo(84, 20); ctx.lineTo(119, 39); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#e7b49455"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-180, 191); ctx.lineTo(-89, 68); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(180, 191); ctx.lineTo(89, 68); ctx.stroke();
+
+        ctx.fillStyle = "#11191bcc";
+        ctx.beginPath(); ctx.ellipse(0, 41, 79, 24, 0, 0, Math.PI * 2); ctx.fill();
+        const frame = ctx.createLinearGradient(-48, -30, 48, 30);
+        frame.addColorStop(0, "#1d282c");
+        frame.addColorStop(.48, metal);
+        frame.addColorStop(1, "#182225");
+        ctx.fillStyle = frame;
+        ctx.beginPath();
+        ctx.moveTo(-39, 48); ctx.lineTo(-48, -14); ctx.lineTo(-31, -126);
+        ctx.lineTo(-19, -174); ctx.lineTo(19, -174); ctx.lineTo(31, -126);
+        ctx.lineTo(48, -14); ctx.lineTo(39, 48); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = state.finish === "diamond" ? "#d9eff0" : state.finish === "gold" ? "#f4ce79" : "#6e797b";
+        ctx.beginPath();
+        ctx.moveTo(-28, -132); ctx.lineTo(-18, -167); ctx.lineTo(18, -167);
+        ctx.lineTo(28, -132); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#131a1c";
+        ctx.beginPath(); ctx.moveTo(-31, -7); ctx.lineTo(31, -7); ctx.lineTo(27, 105);
+        ctx.quadraticCurveTo(0, 120, -27, 105); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#879394"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-35, -22); ctx.lineTo(35, -22); ctx.stroke();
+        if (state.optic !== "iron") {
+          ctx.fillStyle = "#202a2d";
+          ctx.beginPath(); ctx.moveTo(-20, -171); ctx.lineTo(-15, -195); ctx.lineTo(15, -195); ctx.lineTo(20, -171); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = state.optic === "holo" ? "#91a39a" : "#172124";
+          ctx.beginPath(); ctx.ellipse(0, -184, state.optic === "long" ? 11 : 8, 5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ef6759"; ctx.beginPath(); ctx.arc(0, -184, 2.4, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = "#171f21";
+          ctx.fillRect(-21, -178, 8, 11); ctx.fillRect(13, -178, 8, 11);
+        }
+        if (state.finish === "skeleton") {
+          ctx.strokeStyle = finish.accent; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(0, 42, 17, 35, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-20, 72); ctx.lineTo(20, 72); ctx.stroke();
+        } else {
+          ctx.strokeStyle = "#dce2dc45"; ctx.lineWidth = 1;
+          for (let i = 0; i < 5; i++) {
+            ctx.beginPath(); ctx.moveTo(-23, 8 + i * 15); ctx.lineTo(23, 8 + i * 15); ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.moveTo(-79, 2); ctx.quadraticCurveTo(-59, -21, -39, -7);
+        ctx.lineTo(-29, 21); ctx.lineTo(-42, 46); ctx.lineTo(-67, 45);
+        ctx.quadraticCurveTo(-91, 32, -79, 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(79, 2); ctx.quadraticCurveTo(59, -21, 39, -7);
+        ctx.lineTo(29, 21); ctx.lineTo(42, 46); ctx.lineTo(67, 45);
+        ctx.quadraticCurveTo(91, 32, 79, 2); ctx.fill();
+        ctx.strokeStyle = "#523c32"; ctx.lineWidth = 3;
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 2; i++) {
+            ctx.beginPath(); ctx.moveTo(side * 45, 8 + i * 13); ctx.lineTo(side * 68, 13 + i * 13); ctx.stroke();
+          }
+        }
+        if (state.flash > 0) {
+          const glow = ctx.createRadialGradient(0, -187, 2, 0, -187, 85 * state.flash);
+          glow.addColorStop(0, "#fff8bfdd"); glow.addColorStop(.3, "#ffc66b99"); glow.addColorStop(1, "#ff9a6100");
+          ctx.fillStyle = glow; ctx.fillRect(-90, -275, 180, 150);
+        }
+        ctx.restore();
+      }
+      function drawSideProfile(w, h, metal, finish) {
+        const scale = Math.min(w / 360, h / 290);
+        const accent = state.finish === "diamond" ? "#d9eff0" : state.finish === "gold" ? "#f4ce79" : "#84908e";
+        const body = ctx.createLinearGradient(-150, -80, 155, 70);
+        body.addColorStop(0, "#303b3f");
+        body.addColorStop(.4, state.finish === "graphite" ? "#4b575a" : metal);
+        body.addColorStop(1, "#283236");
+        ctx.save();
+        ctx.translate(w * .5, h * .53);
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = "#0b1112a8";
+        ctx.beginPath(); ctx.ellipse(0, 130, 170, 15, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = "#171f21";
+        ctx.beginPath();
+        ctx.moveTo(-92, -18); ctx.lineTo(-42, -18); ctx.lineTo(-38, 13);
+        ctx.lineTo(1, 13); ctx.lineTo(12, 4); ctx.lineTo(82, 4);
+        ctx.lineTo(91, 13); ctx.lineTo(78, 51); ctx.lineTo(20, 51);
+        ctx.quadraticCurveTo(8, 50, 5, 39); ctx.lineTo(0, 13);
+        ctx.lineTo(-63, 24); ctx.lineTo(-88, 98); ctx.lineTo(-126, 112);
+        ctx.lineTo(-151, 87); ctx.lineTo(-136, 43); ctx.closePath(); ctx.fill();
+
+        const grip = ctx.createLinearGradient(-145, 0, -42, 75);
+        grip.addColorStop(0, "#1b2528"); grip.addColorStop(.55, state.finish === "graphite" ? "#414d50" : metal); grip.addColorStop(1, "#283236");
+        ctx.fillStyle = grip;
+        ctx.beginPath();
+        ctx.moveTo(-100, -16); ctx.lineTo(-57, -16); ctx.lineTo(-55, 16);
+        ctx.lineTo(-82, 88); ctx.quadraticCurveTo(-91, 108, -111, 111);
+        ctx.lineTo(-135, 92); ctx.quadraticCurveTo(-144, 82, -138, 64);
+        ctx.lineTo(-112, 5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#dce2dc42"; ctx.lineWidth = 1.5;
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath(); ctx.moveTo(-128 + i * 5, 42 + i * 7); ctx.lineTo(-91 + i * 4, 56 + i * 7); ctx.stroke();
+        }
+        if (state.finish === "skeleton") {
+          ctx.fillStyle = "#101719";
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath(); ctx.ellipse(-120 + i * 8, 66 + i * 11, 5, 10, -.45, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.strokeStyle = finish.accent; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-132, 31); ctx.lineTo(-76, 48); ctx.stroke();
+        }
+
+        ctx.fillStyle = state.mag === 21 ? metal : "#202a2d";
+        ctx.beginPath();
+        ctx.moveTo(-111, 96); ctx.lineTo(-75, 82); ctx.lineTo(-68, 128);
+        ctx.quadraticCurveTo(-87, 140, -122, 128); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#101719";
+        ctx.fillRect(-111, 119, 43, 6);
+
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(-132, -76); ctx.lineTo(125, -76);
+        ctx.quadraticCurveTo(153, -76, 156, -58); ctx.lineTo(151, -23);
+        ctx.lineTo(133, -15); ctx.lineTo(-124, -15);
+        ctx.quadraticCurveTo(-145, -17, -147, -37); ctx.lineTo(-144, -62);
+        ctx.quadraticCurveTo(-142, -73, -132, -76); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.fillRect(-126, -70, 258, 3);
+        ctx.fillStyle = "#101719";
+        ctx.beginPath(); ctx.ellipse(145, -46, 5, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = "#101719"; ctx.lineWidth = 3;
+        for (let i = 0; i < 5; i++) {
+          const x = -126 + i * 9;
+          ctx.beginPath(); ctx.moveTo(x, -66); ctx.lineTo(x - 3, -29); ctx.stroke();
+        }
+        ctx.fillStyle = "#11191c";
+        ctx.beginPath(); ctx.roundRect(-20, -66, 52, 23, 3); ctx.fill();
+        ctx.fillStyle = "#657174";
+        ctx.fillRect(-14, -62, 36, 3);
+
+        ctx.strokeStyle = "#9ca8a3"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-119, -77); ctx.lineTo(-119, -91); ctx.lineTo(-104, -91); ctx.lineTo(-102, -77); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(117, -76); ctx.lineTo(117, -89); ctx.lineTo(131, -89); ctx.lineTo(132, -75); ctx.stroke();
+        if (state.optic !== "iron") {
+          ctx.fillStyle = "#1a2427";
+          const opticWidth = state.optic === "long" ? 57 : state.optic === "holo" ? 43 : 34;
+          ctx.beginPath(); ctx.roundRect(-1, -104, opticWidth, 25, 4); ctx.fill();
+          ctx.fillStyle = state.optic === "holo" ? "#91a39a" : "#11191c";
+          ctx.beginPath(); ctx.roundRect(5, -99, opticWidth - 12, 12, 3); ctx.fill();
+          ctx.fillStyle = "#ef6759"; ctx.beginPath(); ctx.arc(13, -93, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "#11191c";
+        ctx.beginPath(); ctx.moveTo(-31, -15); ctx.lineTo(-20, -15); ctx.lineTo(-18, 8);
+        ctx.quadraticCurveTo(-12, 18, -4, 8); ctx.lineTo(-6, -13); ctx.lineTo(2, -13);
+        ctx.lineTo(5, 14); ctx.quadraticCurveTo(-7, 37, -23, 25); ctx.closePath(); ctx.fill();
+        if (state.finish === "diamond") {
+          ctx.fillStyle = "#efffff";
+          for (let i = 0; i < 27; i++) {
+            const x = -134 + (i * 43) % 270, y = -68 + (i * 29) % 52;
+            ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x + 2, y); ctx.lineTo(x, y + 2); ctx.lineTo(x - 2, y); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
       function drawScene() {
         const rect = viewport.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -304,88 +488,49 @@
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const gun = activeGun(), finish = finishData[state.finish], metal = state.finish === "graphite" ? gun.color : finish.color;
-        const cx = w / 2 + state.recoil * 1.6, cy = h * .69 + state.recoil * 2;
-        const scale = Math.min(w / 680, h / 420);
-        const sky = ctx.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, "#657577"); sky.addColorStop(.42, "#394b4b"); sky.addColorStop(1, "#10191b");
-        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = "#263638";
-        for (let i = 0; i < 7; i++) {
-          const x = w * (i / 6), top = h * .17;
-          ctx.fillRect(x - 1, top, 2, h * .42);
-        }
-        ctx.fillStyle = "#6d7972";
-        for (let i = 0; i < 6; i++) {
-          const y = h * (.35 + i * .12);
-          ctx.fillRect(w * .11, y, w * .78, 1);
-        }
-        ctx.fillStyle = "#1f2c2d";
-        ctx.beginPath(); ctx.moveTo(0, h * .58); ctx.lineTo(w * .18, h * .49); ctx.lineTo(w * .82, h * .49); ctx.lineTo(w, h * .58); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
-        ctx.strokeStyle = "#abb7a055"; ctx.lineWidth = 2;
-        for (let i = -3; i <= 3; i++) {
-          ctx.beginPath(); ctx.moveTo(w / 2 + i * w * .035, h * .53); ctx.lineTo(w / 2 + i * w * .18, h); ctx.stroke();
-        }
-        const tx = state.mode === "range" ? state.targetX * w : w * .51;
-        const ty = state.mode === "range" ? state.targetY * h : h * .36;
-        const ts = (state.mode === "range" ? 1 : .76) * scale * state.targetScale;
-        ctx.fillStyle = "#d1c9ad"; ctx.fillRect(tx - 30 * ts, ty - 37 * ts, 60 * ts, 77 * ts);
-        ctx.fillStyle = "#948b77"; ctx.fillRect(tx - 2 * ts, ty + 39 * ts, 4 * ts, h * .18);
-        ctx.strokeStyle = "#5e554a"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(tx - 30 * ts, ty + 40 * ts); ctx.lineTo(tx + 30 * ts, ty + 40 * ts); ctx.stroke();
-        for (const [radius, color] of [[23,"#d1c9ad"],[17,"#424b48"],[11,"#d1c9ad"],[5,"#414744"]]) {
-          ctx.beginPath(); ctx.arc(tx, ty, radius * ts, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
-        }
-        if (state.flash > 0) {
-          const f = state.flash;
-          const glow = ctx.createRadialGradient(cx, cy - 84 * scale, 4, cx, cy - 84 * scale, 75 * scale * f);
-          glow.addColorStop(0, "#fff8bfdd"); glow.addColorStop(.28, "#ffc66b9c"); glow.addColorStop(1, "#ff9a6100");
-          ctx.fillStyle = glow; ctx.fillRect(cx - 90 * scale, cy - 170 * scale, 180 * scale, 150 * scale);
-        }
-        ctx.save(); ctx.translate(cx, cy); ctx.scale(scale, scale);
-        ctx.fillStyle = "#11191bcc"; ctx.beginPath(); ctx.ellipse(0, 48, 118, 28, 0, 0, Math.PI * 2); ctx.fill();
-        const grip = ctx.createLinearGradient(-40, 0, 38, 0);
-        grip.addColorStop(0, "#202b2e"); grip.addColorStop(.45, metal); grip.addColorStop(1, "#182225");
-        ctx.fillStyle = grip;
-        ctx.beginPath(); ctx.moveTo(-44,-40); ctx.lineTo(42,-40); ctx.lineTo(31,70); ctx.quadraticCurveTo(28,85,12,91); ctx.lineTo(-38,75); ctx.quadraticCurveTo(-52,68,-48,50); ctx.closePath(); ctx.fill();
-        if (state.finish === "skeleton") {
-          ctx.fillStyle = "#11191b";
-          for (let i=0;i<4;i++) { ctx.beginPath(); ctx.ellipse(-22 + (i%2)*29, 2 + Math.floor(i/2)*28, 7, 11, -.2, 0, Math.PI*2); ctx.fill(); }
-          ctx.strokeStyle = finish.accent; ctx.lineWidth = 2;
-          for (let i=0;i<3;i++) { ctx.beginPath(); ctx.moveTo(-31, -2+i*25); ctx.lineTo(29, -2+i*25); ctx.stroke(); }
+        if (state.mode === "build") {
+          const studio = ctx.createLinearGradient(0, 0, 0, h);
+          studio.addColorStop(0, "#344347"); studio.addColorStop(.6, "#202d30"); studio.addColorStop(1, "#141c1f");
+          ctx.fillStyle = studio; ctx.fillRect(0, 0, w, h);
+          const spotlight = ctx.createRadialGradient(w * .5, h * .48, 8, w * .5, h * .48, Math.max(w, h) * .63);
+          spotlight.addColorStop(0, "#a9b5a23b"); spotlight.addColorStop(1, "#11191b00");
+          ctx.fillStyle = spotlight; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#0d141788";
+          ctx.beginPath(); ctx.ellipse(w * .5, h * .85, w * .3, h * .055, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#bdc9bc19"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(w * .1, h * .86); ctx.lineTo(w * .9, h * .86); ctx.stroke();
         } else {
-          ctx.strokeStyle = "#dce2dc35"; ctx.lineWidth = 1;
-          for (let i=0;i<5;i++) { ctx.beginPath(); ctx.moveTo(-34, 3+i*12); ctx.lineTo(25, 16+i*12); ctx.stroke(); }
+          const sky = ctx.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, "#657577"); sky.addColorStop(.42, "#394b4b"); sky.addColorStop(1, "#10191b");
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#263638";
+          for (let i = 0; i < 7; i++) {
+            const x = w * (i / 6), top = h * .17;
+            ctx.fillRect(x - 1, top, 2, h * .42);
+          }
+          ctx.fillStyle = "#6d7972";
+          for (let i = 0; i < 6; i++) {
+            const y = h * (.35 + i * .12);
+            ctx.fillRect(w * .11, y, w * .78, 1);
+          }
+          ctx.fillStyle = "#1f2c2d";
+          ctx.beginPath(); ctx.moveTo(0, h * .58); ctx.lineTo(w * .18, h * .49); ctx.lineTo(w * .82, h * .49); ctx.lineTo(w, h * .58); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+          ctx.strokeStyle = "#abb7a055"; ctx.lineWidth = 2;
+          for (let i = -3; i <= 3; i++) {
+            ctx.beginPath(); ctx.moveTo(w / 2 + i * w * .035, h * .53); ctx.lineTo(w / 2 + i * w * .18, h); ctx.stroke();
+          }
+          const tx = state.targetX * w, ty = state.targetY * h;
+          const ts = Math.min(w / 680, h / 420) * state.targetScale;
+          ctx.fillStyle = "#d1c9ad"; ctx.fillRect(tx - 30 * ts, ty - 37 * ts, 60 * ts, 77 * ts);
+          ctx.fillStyle = "#948b77"; ctx.fillRect(tx - 2 * ts, ty + 39 * ts, 4 * ts, h * .18);
+          ctx.strokeStyle = "#5e554a"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(tx - 30 * ts, ty + 40 * ts); ctx.lineTo(tx + 30 * ts, ty + 40 * ts); ctx.stroke();
+          for (const [radius, color] of [[23,"#d1c9ad"],[17,"#424b48"],[11,"#d1c9ad"],[5,"#414744"]]) {
+            ctx.beginPath(); ctx.arc(tx, ty, radius * ts, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+          }
         }
-        ctx.fillStyle = metal;
-        ctx.beginPath(); ctx.moveTo(-77,-86); ctx.lineTo(79,-86); ctx.quadraticCurveTo(87,-85,88,-75); ctx.lineTo(79,-42); ctx.lineTo(-73,-42); ctx.lineTo(-81,-57); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = state.finish === "diamond" ? "#d9eff0" : state.finish === "gold" ? "#f4ce79" : "#6e797b";
-        ctx.fillRect(-75,-82,146,4);
-        ctx.fillStyle = "#161f22";
-        ctx.beginPath(); ctx.moveTo(7,-53); ctx.lineTo(18,-53); ctx.lineTo(28,-29); ctx.quadraticCurveTo(27,-19,16,-19); ctx.lineTo(5,-23); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "#adb8ae"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(1,-40,21,-1.3,1.3); ctx.stroke();
-        ctx.fillStyle = "#141c1f"; ctx.fillRect(-64,-72,5,20); ctx.fillRect(58,-72,5,20);
-        ctx.fillStyle = "#131a1c"; ctx.fillRect(-3,-74,9,7);
-        if (state.optic !== "iron") {
-          ctx.fillStyle = "#222c2e"; roundRect(-13,-106,state.optic === "long" ? 48 : 36,22,4); ctx.fill();
-          ctx.fillStyle = "#141d20"; roundRect(-8,-102,state.optic === "long" ? 38 : 26,12,3); ctx.fill();
-          ctx.fillStyle = "#e9574f"; ctx.beginPath(); ctx.arc(3,-96,2.2,0,Math.PI*2); ctx.fill();
-          if (state.optic === "holo") { ctx.strokeStyle="#d6e0d4"; ctx.lineWidth=2; ctx.strokeRect(-11,-104,32,17); }
-          if (state.optic === "long") { ctx.fillStyle="#293538"; ctx.fillRect(-24,-101,14,12); }
-        } else {
-          ctx.fillStyle = "#171f21"; ctx.fillRect(-59,-94,8,11); ctx.fillRect(54,-94,8,11);
-        }
-        if (state.mag === 21) {
-          ctx.fillStyle = metal; ctx.beginPath(); ctx.moveTo(-27,62); ctx.lineTo(22,62); ctx.lineTo(30,126); ctx.lineTo(-34,126); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = "#141d20"; ctx.fillRect(-23,77,39,4); ctx.fillRect(-24,91,41,4); ctx.fillRect(-26,105,43,4);
-        } else {
-          ctx.fillStyle = metal; ctx.beginPath(); ctx.moveTo(-27,59); ctx.lineTo(22,59); ctx.lineTo(24,105); ctx.lineTo(-31,105); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = "#141d20"; ctx.fillRect(-23,73,39,4); ctx.fillRect(-24,87,41,4);
-        }
-        if (state.finish === "diamond") {
-          ctx.fillStyle = "#edffff";
-          for(let i=0;i<16;i++){const x=-67+(i*29)%139,y=-78+(i*37)%95;ctx.beginPath();ctx.moveTo(x,y-2);ctx.lineTo(x+2,y);ctx.lineTo(x,y+2);ctx.lineTo(x-2,y);ctx.fill();}
-        }
-        ctx.restore();
+        if (state.mode === "range") drawFirstPerson(w, h, metal, finish);
+        else drawSideProfile(w, h, metal, finish);
         if (state.flash > 0) state.flash = Math.max(0, state.flash - .08);
         if (state.recoil > 0) state.recoil = Math.max(0, state.recoil - .55);
         requestAnimationFrame(() => { if (state.flash > 0 || state.recoil > 0) drawScene(); });

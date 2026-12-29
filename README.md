@@ -1,6 +1,6 @@
 # RANGE//LAB
 
-A mobile-first, browser-playable handgun customization and paper-target arcade game. The build studio offers fictional handgun platforms, optic choices, simulated magazine capacities, and cosmetic finishes. Switch to **Range** for a first-person paper-target practice loop with touch aiming, virtual ammunition, hit scoring, and reloads.
+A mobile-first, browser-playable handgun customization and paper-target arcade game. The build studio presents a side-profile view of fictional platforms with selectable optics, simulated magazine capacities, and cosmetic finishes. Switch to **Range** for a first-person paper-target practice loop with touch aiming, virtual ammunition, hit scoring, and reloads.
 
 ## Run
 
