@@ -1,0 +1,12 @@
+{
+  "name": "RANGE//LAB — Handgun Studio",
+  "short_name": "RANGE//LAB",
+  "description": "A fictional handgun customization studio and paper-target arcade simulator.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1014",
+  "theme_color": "#0b1014",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
