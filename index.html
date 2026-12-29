@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1014">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>RANGE//LAB — Handgun Studio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1014;
+      --panel: #11191f;
+      --panel-2: #172128;
+      --line: #27343c;
+      --muted: #91a1a8;
+      --text: #eef4f1;
+      --lime: #c3f56a;
+      --orange: #ff9a61;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: var(--sans);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    button, select { font: inherit; }
+    button { color: inherit; }
+    .app { max-width: 1440px; margin: auto; min-height: 100dvh; padding: 18px 22px 24px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #536c3c; border-radius: 10px; color: var(--lime); font: 800 12px var(--mono); letter-spacing: -1px; }
+    .brand-name { font: 700 14px var(--mono); letter-spacing: .12em; }
+    .brand-sub { color: var(--muted); font: 10px var(--mono); letter-spacing: .13em; margin-top: 3px; }
+    .top-meta { display: flex; align-items: center; gap: 14px; color: var(--muted); font: 11px var(--mono); }
+    .live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px #c3f56a99; }
+    .tabs { display: flex; gap: 5px; background: #10171c; padding: 4px; border: 1px solid var(--line); border-radius: 12px; }
+    .tab { cursor: pointer; border: 0; border-radius: 8px; background: transparent; padding: 10px 15px; color: var(--muted); font: 700 11px var(--mono); letter-spacing: .08em; }
+    .tab.active { color: var(--text); background: #26333a; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+    .main-column { min-width: 0; display: grid; gap: 14px; }
+    .stage-card, .panel { overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+    .stage-heading { display: flex; justify-content: space-between; align-items: center; padding: 15px 17px; }
+    .eyebrow { color: var(--muted); font: 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .stage-heading h1 { margin: 5px 0 0; font-size: 19px; letter-spacing: -.025em; }
+    .range-status { border: 1px solid #415433; color: var(--lime); border-radius: 7px; padding: 7px 9px; font: 10px var(--mono); letter-spacing: .07em; }
+    .viewport { position: relative; height: clamp(330px, 52vw, 570px); overflow: hidden; background: #283a3d; touch-action: none; }
+    #scene { display: block; width: 100%; height: 100%; }
+    .viewport::after { content: ""; pointer-events: none; position: absolute; inset: 0; background: linear-gradient(90deg, #0b10142e, transparent 26%, transparent 74%, #0b10142e), linear-gradient(0deg, #0b1014aa, transparent 46%); }
+    .scene-hud { position: absolute; z-index: 1; inset: 15px 16px auto; display: flex; justify-content: space-between; pointer-events: none; font: 10px var(--mono); letter-spacing: .11em; color: #e8eee1c9; }
+    .scene-hud span { padding: 7px 9px; border: 1px solid #ffffff24; background: #111a1b66; border-radius: 6px; }
+    .crosshair { position: absolute; z-index: 2; width: 26px; height: 26px; left: 50%; top: 43%; transform: translate(-50%, -50%); pointer-events: none; transition: left .07s linear, top .07s linear; }
+    .crosshair::before, .crosshair::after { content: ""; position: absolute; background: #e6f4d7cc; box-shadow: 0 0 5px #0b1014; }
+    .crosshair::before { width: 1px; height: 26px; left: 12px; }
+    .crosshair::after { height: 1px; width: 26px; top: 12px; }
+    .crosshair i { position: absolute; inset: 9px; border: 1px solid #e6f4d7cc; border-radius: 50%; }
+    .stage-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; }
+    .hint { color: var(--muted); font-size: 12px; }
+    .hint strong { color: var(--text); font-weight: 600; }
+    .fire-button { border: 0; background: var(--lime); color: #15200e; min-width: 124px; padding: 12px 17px; border-radius: 9px; cursor: pointer; font: 800 11px var(--mono); letter-spacing: .09em; box-shadow: 0 4px 18px #c3f56a17; }
+    .fire-button:active { transform: translateY(1px) scale(.98); background: #a7df4e; }
+    .fire-button:disabled { opacity: .45; cursor: default; }
+    .scorebar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
+    .score-cell { padding: 12px 16px; background: var(--panel); }
+    .score-label { color: var(--muted); font: 9px var(--mono); letter-spacing: .12em; }
+    .score-value { margin-top: 5px; font: 700 15px var(--mono); }
+    .side { display: grid; gap: 14px; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px; }
+    .panel-title { font-size: 13px; font-weight: 700; }
+    .step-tag { color: #87979e; font: 10px var(--mono); }
+    .gun-list { display: grid; gap: 7px; padding: 0 12px 14px; }
+    .gun-choice { width: 100%; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px; padding: 10px; text-align: left; background: #131d23; border: 1px solid #28373f; border-radius: 10px; cursor: pointer; }
+    .gun-choice.selected { border-color: #9dc85e; background: #1a251b; box-shadow: inset 0 0 0 1px #9dc85e25; }
+    .gun-icon { width: 36px; height: 28px; display: grid; place-items: center; color: #aeb9b1; background: #27343a; border-radius: 6px; font: 10px var(--mono); }
+    .gun-choice.selected .gun-icon { color: var(--lime); background: #303e28; }
+    .gun-name { display: block; font-size: 12px; font-weight: 700; }
+    .gun-type { display: block; margin-top: 4px; color: var(--muted); font: 9px var(--mono); letter-spacing: .05em; }
+    .gun-arrow { color: #73848b; font-size: 15px; }
+    .options { padding: 0 16px 16px; }
+    .field { margin-top: 14px; }
+    .field:first-child { margin-top: 0; }
+    .field-label { display: flex; justify-content: space-between; margin-bottom: 7px; color: #b7c3c1; font: 10px var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+    .field select { width: 100%; appearance: none; color: var(--text); background: #0d1418; border: 1px solid #2b3a42; border-radius: 8px; padding: 11px 35px 11px 11px; font-size: 12px; }
+    .select-wrap { position: relative; }
+    .select-wrap::after { content: "⌄"; position: absolute; right: 12px; top: 8px; color: #9bad9e; pointer-events: none; }
+    .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .stat { border: 1px solid #27363d; border-radius: 8px; background: #121b20; padding: 10px; }
+    .stat-label { color: var(--muted); font: 9px var(--mono); letter-spacing: .08em; }
+    .stat-number { margin-top: 5px; font: 700 14px var(--mono); }
+    .finish-note { color: var(--muted); font-size: 10px; line-height: 1.45; margin: 10px 0 0; }
+    .reload-button { width: 100%; margin-top: 10px; padding: 10px; color: var(--muted); background: transparent; border: 1px solid #34434a; border-radius: 8px; cursor: pointer; font: 10px var(--mono); letter-spacing: .08em; }
+    .reload-button:hover { color: var(--text); border-color: #819198; }
+    .reference { display: grid; gap: 7px; padding: 14px 16px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .reference a { color: #c2d6a5; text-decoration: none; }
+    .reference a:hover { text-decoration: underline; }
+    .toast { position: fixed; z-index: 5; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 14px); opacity: 0; padding: 10px 14px; border: 1px solid #506345; border-radius: 8px; background: #182318ed; color: var(--lime); font: 11px var(--mono); transition: .2s ease; pointer-events: none; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .tab[hidden] { display: none; }
+    .mobile-fire { display: none; }
+    @media (max-width: 850px) {
+      .app { padding: 14px 14px 24px; }
+      .layout { grid-template-columns: 1fr; }
+      .side { grid-template-columns: 1fr 1fr; align-items: start; }
+      .side .panel:last-child { grid-column: 1 / -1; }
+      .viewport { height: clamp(340px, 68vw, 510px); }
+    }
+    @media (max-width: 560px) {
+      .app { padding: 11px 10px calc(92px + env(safe-area-inset-bottom)); }
+      .topbar { margin-bottom: 12px; }
+      .brand-sub, .top-meta { display: none; }
+      .tabs { margin-left: auto; }
+      .tab { padding: 9px 10px; font-size: 9px; }
+      .layout { gap: 11px; }
+      .main-column { gap: 11px; }
+      .stage-card, .panel { border-radius: 13px; }
+      .stage-heading { padding: 12px 13px; }
+      .stage-heading h1 { font-size: 16px; }
+      .viewport { height: min(112vw, 490px); min-height: 330px; }
+      .scene-hud { inset: 10px 10px auto; font-size: 8px; }
+      .scene-hud span { padding: 6px 7px; }
+      .stage-footer { padding: 11px 12px; }
+      .hint { font-size: 10px; }
+      .stage-footer .fire-button { display: none; }
+      .mobile-fire { display: block; position: fixed; z-index: 4; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 20px); box-shadow: 0 8px 30px #0009; }
+      .score-cell { padding: 10px 12px; }
+      .side { grid-template-columns: 1fr; gap: 11px; }
+      .side .panel:last-child { grid-column: auto; }
+      .gun-list { grid-template-columns: 1fr; }
+      .panel-heading { padding-top: 13px; }
+      .reference { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">R//L</div>
+        <div>
+          <div class="brand-name">RANGE<span style="color:var(--lime)">//</span>LAB</div>
+          <div class="brand-sub">VIRTUAL FIREARM STUDIO · 01</div>
+        </div>
+      </div>
+      <div class="top-meta"><span><i class="live-dot"></i>SIMULATION READY</span><span>NO LIVE FIRE</span></div>
+      <nav class="tabs" aria-label="Game mode">
+        <button class="tab active" id="buildTab" type="button">01 / BUILD</button>
+        <button class="tab" id="rangeTab" type="button">02 / RANGE</button>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <section class="main-column" aria-label="First-person range">
+        <article class="stage-card">
+          <div class="stage-heading">
+            <div>
+              <div class="eyebrow" id="modeLabel">CUSTOMIZATION BAY · PREVIEW</div>
+              <h1 id="weaponTitle">R-17 Service</h1>
+            </div>
+            <div class="range-status" id="stageState">SAFE MODE</div>
+          </div>
+          <div class="viewport" id="viewport" aria-label="Interactive first-person virtual shooting range">
+            <canvas id="scene" aria-hidden="true"></canvas>
+            <div class="scene-hud"><span id="hudLeft">OPTIC / DOT</span><span id="hudRight">LANE 04 · 15 M</span></div>
+            <div class="crosshair" id="crosshair"><i></i></div>
+          </div>
+          <div class="stage-footer">
+            <div class="hint" id="stageHint"><strong>Build your setup</strong> · Choose a finish and optic</div>
+            <button class="fire-button" type="button" data-fire>FIRE · <span class="ammo">17</span></button>
+          </div>
+          <div class="scorebar">
+            <div class="score-cell"><div class="score-label">SCORE</div><div class="score-value" id="score">0000</div></div>
+            <div class="score-cell"><div class="score-label">HITS</div><div class="score-value" id="hits">00</div></div>
+            <div class="score-cell"><div class="score-label">MAG / RESERVE</div><div class="score-value"><span class="ammo">17</span> / ∞</div></div>
+          </div>
+        </article>
+        <div class="hint" style="padding:0 3px;line-height:1.55">A fictional, non-instructional range simulator. All shooting is virtual; targets are paper and no real firearm operation is demonstrated.</div>
+      </section>
+
+      <aside class="side" aria-label="Build your handgun">
+        <section class="panel">
+          <div class="panel-heading"><span class="panel-title">Choose a platform</span><span class="step-tag">01 — 03</span></div>
+          <div class="gun-list" id="gunList">
+            <button class="gun-choice selected" data-gun="r17" type="button" aria-pressed="true"><span class="gun-icon">R17</span><span><span class="gun-name">R-17 Service</span><span class="gun-type">FULL SIZE · BALANCED</span></span><span class="gun-arrow">›</span></button>
+            <button class="gun-choice" data-gun="c9" type="button" aria-pressed="false"><span class="gun-icon">C09</span><span><span class="gun-name">C-09 Compact</span><span class="gun-type">COMPACT · QUICK HANDLING</span></span><span class="gun-arrow">›</span></button>
+            <button class="gun-choice" data-gun="m45" type="button" aria-pressed="false"><span class="gun-icon">M45</span><span><span class="gun-name">M-45 Match</span><span class="gun-type">COMPETITION · STEADY AIM</span></span><span class="gun-arrow">›</span></button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading"><span class="panel-title">Configure build</span><span class="step-tag">02 — 03</span></div>
+          <div class="options">
+            <div class="field">
+              <label class="field-label" for="optic">Optic <span>VISUAL + GAMEPLAY</span></label>
+              <div class="select-wrap"><select id="optic">
+                <option value="dot">Red dot · quick sight picture</option>
+                <option value="holo">Holo · wide window</option>
+                <option value="iron">Iron sights · classic</option>
+                <option value="long">Long optic · precision</option>
+              </select></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="mag">Magazine <span>SIMULATED CAPACITY</span></label>
+              <div class="select-wrap"><select id="mag">
+                <option value="12">12 rounds · compact</option>
+                <option value="17" selected>17 rounds · standard</option>
+                <option value="21">21 rounds · extended</option>
+              </select></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="finish">Custom finish <span>COSMETIC</span></label>
+              <div class="select-wrap"><select id="finish">
+                <option value="graphite">Graphite · factory</option>
+                <option value="skeleton">Skeletonized · cutout</option>
+                <option value="gold">Gold · polished</option>
+                <option value="diamond">Diamond · crystal</option>
+              </select></div>
+            </div>
+            <div class="stat-row">
+              <div class="stat"><div class="stat-label">HANDLING</div><div class="stat-number" id="handling">82 <span style="color:var(--muted);font-size:10px">/ 100</span></div></div>
+              <div class="stat"><div class="stat-label">AIM STABILITY</div><div class="stat-number" id="stability">76 <span style="color:var(--muted);font-size:10px">/ 100</span></div></div>
+            </div>
+            <p class="finish-note" id="finishNote">Factory graphite finish. Visual changes only; stats are arcade tuning, not real-world performance guidance.</p>
+            <button class="reload-button" id="reload" type="button">↻ &nbsp; RELOAD SIMULATED MAGAZINE</button>
+          </div>
+          <div class="reference">
+            <strong style="color:#d8e1db;font:10px var(--mono);letter-spacing:.08em">REAL-WORLD CONTEXT</strong>
+            <span>Platform categories and optic silhouettes are based on common product conventions. In-game names, capacities, and stats are fictionalized for play.</span>
+            <a href="https://us.glock.com/en/pistols/g17-gen5" target="_blank" rel="noreferrer">GLOCK 17 Gen5 · manufacturer reference ↗</a>
+            <a href="https://www.sigsauer.com/p320-m17.html" target="_blank" rel="noreferrer">SIG SAUER P320 M17 · manufacturer reference ↗</a>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <button class="fire-button mobile-fire" type="button" data-fire>FIRE · <span class="ammo">17</span></button>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+  <script>
+    (() => {
+      const platforms = {
+        r17: { name: "R-17 Service", capacity: 17, handling: 82, stability: 76, kick: 5.7, color: "#39454a" },
+        c9: { name: "C-09 Compact", capacity: 12, handling: 94, stability: 65, kick: 7, color: "#3d494d" },
+        m45: { name: "M-45 Match", capacity: 17, handling: 70, stability: 91, kick: 4.5, color: "#41494a" }
+      };
+      const finishData = {
+        graphite: { label: "Graphite", color: "#39454a", accent: "#8e9997", note: "Factory graphite finish. Visual changes only; stats are arcade tuning, not real-world performance guidance." },
+        skeleton: { label: "Skeletonized", color: "#202a2d", accent: "#c3f56a", note: "Cutout-inspired cosmetic finish. This is a stylized visual effect, not a parts or modification guide." },
+        gold: { label: "Gold", color: "#aa7936", accent: "#ffda85", note: "Polished gold-tone cosmetic finish. Visual only; no effect on simulated performance." },
+        diamond: { label: "Diamond", color: "#657d88", accent: "#d8f6ff", note: "Crystal inlay cosmetic finish with prismatic highlights. Visual only; no effect on simulated performance." }
+      };
+      const opticData = {
+        dot: { label: "OPTIC / DOT", aim: 0, handling: 0, stability: 0 },
+        holo: { label: "OPTIC / HOLO", aim: 3, handling: -2, stability: 2 },
+        iron: { label: "SIGHT / IRON", aim: 0, handling: 3, stability: -1 },
+        long: { label: "OPTIC / LONG", aim: 6, handling: -8, stability: 8 }
+      };
+      const state = { gun: "r17", optic: "dot", finish: "graphite", mag: 17, ammo: 17, score: 0, hits: 0, shots: 0, mode: "build", aimX: .5, aimY: .43, recoil: 0, flash: 0, targetX: .51, targetY: .39, targetScale: 1 };
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => [...document.querySelectorAll(s)];
+      const canvas = $("#scene"), ctx = canvas.getContext("2d"), viewport = $("#viewport");
+      let toastTimer;
+      const toast = (text) => {
+        $("#toast").textContent = text;
+        $("#toast").classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $("#toast").classList.remove("show"), 1400);
+      };
+      const activeGun = () => platforms[state.gun];
+      function updateUI() {
+        const gun = activeGun(), optic = opticData[state.optic], finish = finishData[state.finish];
+        $("#weaponTitle").textContent = gun.name;
+        $("#hudLeft").textContent = optic.label;
+        $("#handling").innerHTML = `${Math.max(1, Math.min(99, gun.handling + optic.handling))} <span style="color:var(--muted);font-size:10px">/ 100</span>`;
+        $("#stability").innerHTML = `${Math.max(1, Math.min(99, gun.stability + optic.stability))} <span style="color:var(--muted);font-size:10px">/ 100</span>`;
+        $("#finishNote").textContent = finish.note;
+        $$(".ammo").forEach((el) => el.textContent = state.ammo);
+        $("#modeLabel").textContent = state.mode === "range" ? "FIRST-PERSON VIEW · PAPER TARGETS" : "CUSTOMIZATION BAY · PREVIEW";
+        $("#stageState").textContent = state.mode === "range" ? "RANGE LIVE" : "SAFE MODE";
+        $("#stageHint").innerHTML = state.mode === "range" ? "<strong>Tap fire</strong> · Move on range to aim" : "<strong>Build your setup</strong> · Choose a finish and optic";
+        $("#score").textContent = String(state.score).padStart(4, "0");
+        $("#hits").textContent = String(state.hits).padStart(2, "0");
+        $("#crosshair").style.display = state.mode === "range" ? "block" : "none";
+        $$(".tab").forEach((b) => b.classList.toggle("active", b.id === (state.mode === "range" ? "rangeTab" : "buildTab")));
+        $$("[data-fire]").forEach((b) => { b.disabled = state.mode !== "range" || state.ammo <= 0; b.querySelector(".ammo").textContent = state.ammo; });
+        drawScene();
+      }
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+      }
+      function drawScene() {
+        const rect = viewport.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const gun = activeGun(), finish = finishData[state.finish], metal = state.finish === "graphite" ? gun.color : finish.color;
+        const cx = w / 2 + state.recoil * 1.6, cy = h * .69 + state.recoil * 2;
+        const scale = Math.min(w / 680, h / 420);
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, "#657577"); sky.addColorStop(.42, "#394b4b"); sky.addColorStop(1, "#10191b");
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "#263638";
+        for (let i = 0; i < 7; i++) {
+          const x = w * (i / 6), top = h * .17;
+          ctx.fillRect(x - 1, top, 2, h * .42);
+        }
+        ctx.fillStyle = "#6d7972";
+        for (let i = 0; i < 6; i++) {
+          const y = h * (.35 + i * .12);
+          ctx.fillRect(w * .11, y, w * .78, 1);
+        }
+        ctx.fillStyle = "#1f2c2d";
+        ctx.beginPath(); ctx.moveTo(0, h * .58); ctx.lineTo(w * .18, h * .49); ctx.lineTo(w * .82, h * .49); ctx.lineTo(w, h * .58); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+        ctx.strokeStyle = "#abb7a055"; ctx.lineWidth = 2;
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath(); ctx.moveTo(w / 2 + i * w * .035, h * .53); ctx.lineTo(w / 2 + i * w * .18, h); ctx.stroke();
+        }
+        const tx = state.mode === "range" ? state.targetX * w : w * .51;
+        const ty = state.mode === "range" ? state.targetY * h : h * .36;
+        const ts = (state.mode === "range" ? 1 : .76) * scale * state.targetScale;
+        ctx.fillStyle = "#d1c9ad"; ctx.fillRect(tx - 30 * ts, ty - 37 * ts, 60 * ts, 77 * ts);
+        ctx.fillStyle = "#948b77"; ctx.fillRect(tx - 2 * ts, ty + 39 * ts, 4 * ts, h * .18);
+        ctx.strokeStyle = "#5e554a"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(tx - 30 * ts, ty + 40 * ts); ctx.lineTo(tx + 30 * ts, ty + 40 * ts); ctx.stroke();
+        for (const [radius, color] of [[23,"#d1c9ad"],[17,"#424b48"],[11,"#d1c9ad"],[5,"#414744"]]) {
+          ctx.beginPath(); ctx.arc(tx, ty, radius * ts, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+        }
+        if (state.flash > 0) {
+          const f = state.flash;
+          const glow = ctx.createRadialGradient(cx, cy - 84 * scale, 4, cx, cy - 84 * scale, 75 * scale * f);
+          glow.addColorStop(0, "#fff8bfdd"); glow.addColorStop(.28, "#ffc66b9c"); glow.addColorStop(1, "#ff9a6100");
+          ctx.fillStyle = glow; ctx.fillRect(cx - 90 * scale, cy - 170 * scale, 180 * scale, 150 * scale);
+        }
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(scale, scale);
+        ctx.fillStyle = "#11191bcc"; ctx.beginPath(); ctx.ellipse(0, 48, 118, 28, 0, 0, Math.PI * 2); ctx.fill();
+        const grip = ctx.createLinearGradient(-40, 0, 38, 0);
+        grip.addColorStop(0, "#202b2e"); grip.addColorStop(.45, metal); grip.addColorStop(1, "#182225");
+        ctx.fillStyle = grip;
+        ctx.beginPath(); ctx.moveTo(-44,-40); ctx.lineTo(42,-40); ctx.lineTo(31,70); ctx.quadraticCurveTo(28,85,12,91); ctx.lineTo(-38,75); ctx.quadraticCurveTo(-52,68,-48,50); ctx.closePath(); ctx.fill();
+        if (state.finish === "skeleton") {
+          ctx.fillStyle = "#11191b";
+          for (let i=0;i<4;i++) { ctx.beginPath(); ctx.ellipse(-22 + (i%2)*29, 2 + Math.floor(i/2)*28, 7, 11, -.2, 0, Math.PI*2); ctx.fill(); }
+          ctx.strokeStyle = finish.accent; ctx.lineWidth = 2;
+          for (let i=0;i<3;i++) { ctx.beginPath(); ctx.moveTo(-31, -2+i*25); ctx.lineTo(29, -2+i*25); ctx.stroke(); }
+        } else {
+          ctx.strokeStyle = "#dce2dc35"; ctx.lineWidth = 1;
+          for (let i=0;i<5;i++) { ctx.beginPath(); ctx.moveTo(-34, 3+i*12); ctx.lineTo(25, 16+i*12); ctx.stroke(); }
+        }
+        ctx.fillStyle = metal;
+        ctx.beginPath(); ctx.moveTo(-77,-86); ctx.lineTo(79,-86); ctx.quadraticCurveTo(87,-85,88,-75); ctx.lineTo(79,-42); ctx.lineTo(-73,-42); ctx.lineTo(-81,-57); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = state.finish === "diamond" ? "#d9eff0" : state.finish === "gold" ? "#f4ce79" : "#6e797b";
+        ctx.fillRect(-75,-82,146,4);
+        ctx.fillStyle = "#161f22";
+        ctx.beginPath(); ctx.moveTo(7,-53); ctx.lineTo(18,-53); ctx.lineTo(28,-29); ctx.quadraticCurveTo(27,-19,16,-19); ctx.lineTo(5,-23); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#adb8ae"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(1,-40,21,-1.3,1.3); ctx.stroke();
+        ctx.fillStyle = "#141c1f"; ctx.fillRect(-64,-72,5,20); ctx.fillRect(58,-72,5,20);
+        ctx.fillStyle = "#131a1c"; ctx.fillRect(-3,-74,9,7);
+        if (state.optic !== "iron") {
+          ctx.fillStyle = "#222c2e"; roundRect(-13,-106,state.optic === "long" ? 48 : 36,22,4); ctx.fill();
+          ctx.fillStyle = "#141d20"; roundRect(-8,-102,state.optic === "long" ? 38 : 26,12,3); ctx.fill();
+          ctx.fillStyle = "#e9574f"; ctx.beginPath(); ctx.arc(3,-96,2.2,0,Math.PI*2); ctx.fill();
+          if (state.optic === "holo") { ctx.strokeStyle="#d6e0d4"; ctx.lineWidth=2; ctx.strokeRect(-11,-104,32,17); }
+          if (state.optic === "long") { ctx.fillStyle="#293538"; ctx.fillRect(-24,-101,14,12); }
+        } else {
+          ctx.fillStyle = "#171f21"; ctx.fillRect(-59,-94,8,11); ctx.fillRect(54,-94,8,11);
+        }
+        if (state.mag === 21) {
+          ctx.fillStyle = metal; ctx.beginPath(); ctx.moveTo(-27,62); ctx.lineTo(22,62); ctx.lineTo(30,126); ctx.lineTo(-34,126); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#141d20"; ctx.fillRect(-23,77,39,4); ctx.fillRect(-24,91,41,4); ctx.fillRect(-26,105,43,4);
+        } else {
+          ctx.fillStyle = metal; ctx.beginPath(); ctx.moveTo(-27,59); ctx.lineTo(22,59); ctx.lineTo(24,105); ctx.lineTo(-31,105); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#141d20"; ctx.fillRect(-23,73,39,4); ctx.fillRect(-24,87,41,4);
+        }
+        if (state.finish === "diamond") {
+          ctx.fillStyle = "#edffff";
+          for(let i=0;i<16;i++){const x=-67+(i*29)%139,y=-78+(i*37)%95;ctx.beginPath();ctx.moveTo(x,y-2);ctx.lineTo(x+2,y);ctx.lineTo(x,y+2);ctx.lineTo(x-2,y);ctx.fill();}
+        }
+        ctx.restore();
+        if (state.flash > 0) state.flash = Math.max(0, state.flash - .08);
+        if (state.recoil > 0) state.recoil = Math.max(0, state.recoil - .55);
+        requestAnimationFrame(() => { if (state.flash > 0 || state.recoil > 0) drawScene(); });
+      }
+      function fire() {
+        if (state.mode !== "range" || state.ammo <= 0) return;
+        state.ammo--; state.shots++; state.recoil = activeGun().kick; state.flash = 1;
+        const rect = viewport.getBoundingClientRect();
+        const x = (state.aimX * rect.width), y = state.aimY * rect.height;
+        const dx = (x - state.targetX * rect.width), dy = (y - state.targetY * rect.height);
+        const distance = Math.hypot(dx, dy);
+        if (distance < Math.min(rect.width, rect.height) * .095) {
+          const points = distance < Math.min(rect.width, rect.height) * .025 ? 100 : distance < Math.min(rect.width, rect.height) * .055 ? 60 : 25;
+          state.score += points; state.hits++;
+          $("#score").textContent = String(state.score).padStart(4,"0");
+          $("#hits").textContent = String(state.hits).padStart(2,"0");
+          toast(points === 100 ? "BULLSEYE +100" : `PAPER HIT +${points}`);
+          state.targetX = .35 + Math.random() * .3;
+          state.targetY = .31 + Math.random() * .12;
+        } else toast("PAPER MISS");
+        if (!state.ammo) toast("MAG EMPTY · RELOAD SIM");
+        updateUI();
+      }
+      function setMode(mode) {
+        state.mode = mode;
+        if (mode === "range") {
+          state.aimX = .5; state.aimY = .43;
+          $("#crosshair").style.left = "50%"; $("#crosshair").style.top = "43%";
+          toast("RANGE LIVE · PAPER TARGETS");
+        } else toast("SAFE MODE · CONFIGURE BUILD");
+        updateUI();
+      }
+      $$(".gun-choice").forEach((button) => button.addEventListener("click", () => {
+        state.gun = button.dataset.gun;
+        state.mag = activeGun().capacity;
+        state.ammo = state.mag;
+        $$(".gun-choice").forEach((b) => { const selected = b === button; b.classList.toggle("selected", selected); b.setAttribute("aria-pressed", String(selected)); });
+        $("#mag").value = String(Math.min(state.mag, Number($("#mag").value)));
+        state.mag = Number($("#mag").value); state.ammo = state.mag;
+        updateUI();
+      }));
+      $("#optic").addEventListener("change", (e) => { state.optic = e.target.value; updateUI(); });
+      $("#finish").addEventListener("change", (e) => { state.finish = e.target.value; updateUI(); });
+      $("#mag").addEventListener("change", (e) => { state.mag = Number(e.target.value); state.ammo = state.mag; updateUI(); });
+      $("#buildTab").addEventListener("click", () => setMode("build"));
+      $("#rangeTab").addEventListener("click", () => setMode("range"));
+      $$("[data-fire]").forEach((button) => button.addEventListener("click", fire));
+      $("#reload").addEventListener("click", () => { state.ammo = state.mag; updateUI(); toast("SIM MAG RELOADED"); });
+      viewport.addEventListener("pointermove", (event) => {
+        if (state.mode !== "range" || event.pointerType === "touch") return;
+        const r = viewport.getBoundingClientRect();
+        state.aimX = Math.max(.04, Math.min(.96, (event.clientX - r.left) / r.width));
+        state.aimY = Math.max(.08, Math.min(.82, (event.clientY - r.top) / r.height));
+        $("#crosshair").style.left = `${state.aimX * 100}%`;
+        $("#crosshair").style.top = `${state.aimY * 100}%`;
+      });
+      viewport.addEventListener("pointerdown", (event) => {
+        if (state.mode !== "range" || event.pointerType !== "touch") return;
+        const r = viewport.getBoundingClientRect();
+        state.aimX = Math.max(.04, Math.min(.96, (event.clientX-r.left)/r.width));
+        state.aimY = Math.max(.08, Math.min(.82, (event.clientY-r.top)/r.height));
+        $("#crosshair").style.left = `${state.aimX*100}%`;
+        $("#crosshair").style.top = `${state.aimY*100}%`;
+      });
+      window.addEventListener("resize", drawScene);
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && state.mode === "range" && document.activeElement.tagName !== "SELECT") { e.preventDefault(); fire(); }
+        if (e.key.toLowerCase() === "r") { state.ammo = state.mag; updateUI(); toast("SIM MAG RELOADED"); }
+      });
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(() => {});
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
